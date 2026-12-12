@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Unser Kalender">
+<meta name="theme-color" content="#ffffff">
+<meta name="app-version" content="dev">
+<link rel="apple-touch-icon" href="symbol-180.png">
+<link rel="icon" href="symbol-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Unser Kalender</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Kopfzeile -->
+<header id="kopf">
+  <div class="kopf-zeile">
+    <button id="zurueck" class="link"><span class="chevron">‹</span><span id="zurueck-text"></span></button>
+    <div class="kopf-rechts">
+      <button id="neu" class="icon" aria-label="Neues Ereignis">+</button>
+    </div>
+  </div>
+  <div id="kopf-extra"></div>
+</header>
+
+<!-- Ansichten -->
+<main id="inhalt">
+  <section id="ansicht-jahr" class="ansicht"></section>
+  <section id="ansicht-monat" class="ansicht"></section>
+  <section id="ansicht-tag" class="ansicht">
+    <div id="ganztags"></div>
+    <div id="zeitleiste"></div>
+  </section>
+</main>
+
+<!-- Fußleiste -->
+<footer id="fuss">
+  <button id="heute" class="link">Heute</button>
+  <button id="kalender-knopf" class="link">Kalender</button>
+</footer>
+
+<!-- Blatt: Ereignis -->
+<div id="blatt-ereignis" class="blatt-huelle" hidden>
+  <form class="blatt" id="ereignis-form" autocomplete="off">
+    <div class="blatt-kopf">
+      <button type="button" class="link" data-schliessen>Abbrechen</button>
+      <strong id="ereignis-titel">Neues Ereignis</strong>
+      <button type="submit" class="link fett" id="ereignis-speichern">Hinzufügen</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="gruppe">
+        <input name="titel" placeholder="Titel" required>
+        <input name="ort" placeholder="Ort">
+      </div>
+      <div class="gruppe">
+        <label class="zeile">Ganztägig <input type="checkbox" name="ganztaegig" class="schalter"></label>
+        <label class="zeile">Beginn <span><input type="date" name="startDatum" required> <input type="time" name="startZeit" class="nur-zeit"></span></label>
+        <label class="zeile">Ende <span><input type="date" name="endeDatum" required> <input type="time" name="endeZeit" class="nur-zeit"></span></label>
+      </div>
+      <div class="gruppe">
+        <label class="zeile">Wiederholen
+          <select name="wiederholung">
+            <option value="keine">Nie</option>
+            <option value="taeglich">Täglich</option>
+            <option value="woechentlich">Wöchentlich</option>
+            <option value="zweiwoechentlich">Alle 2 Wochen</option>
+            <option value="monatlich">Monatlich</option>
+            <option value="jaehrlich">Jährlich</option>
+          </select>
+        </label>
+        <label class="zeile" id="wdh-ende-zeile">Wiederholung endet <input type="date" name="wdhEnde"></label>
+      </div>
+      <div class="gruppe">
+        <label class="zeile">Kalender <select name="kalender" id="kalender-auswahl"></select></label>
+      </div>
+      <div class="gruppe">
+        <textarea name="notiz" placeholder="Notizen" rows="3"></textarea>
+      </div>
+      <div class="gruppe" id="loeschen-gruppe" hidden>
+        <button type="button" class="loeschen" id="ereignis-loeschen">Ereignis löschen</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Blatt: Kalenderliste -->
+<div id="blatt-kalender" class="blatt-huelle" hidden>
+  <div class="blatt">
+    <div class="blatt-kopf">
+      <button type="button" class="link" id="kalender-neu">Hinzufügen</button>
+      <strong>Kalender</strong>
+      <button type="button" class="link fett" data-schliessen>Fertig</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="gruppe" id="kalender-liste"></div>
+      <p class="hinweis">Kalender mit 🔒 sieht nur, wer sie angelegt hat. Alle anderen sieht ihr beide.</p>
+      <div id="konto-bereich" hidden>
+        <div class="gruppe konto">
+          <p id="konto-info"></p>
+          <p id="konto-code" class="klein"></p>
+          <p id="konto-mail" class="klein"></p>
+        </div>
+        <div class="gruppe"><button type="button" class="loeschen" id="abmelden">Abmelden</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Blatt: Kalender bearbeiten -->
+<div id="blatt-kal-bearbeiten" class="blatt-huelle" hidden>
+  <form class="blatt" id="kal-form" autocomplete="off">
+    <div class="blatt-kopf">
+      <button type="button" class="link" data-schliessen>Abbrechen</button>
+      <strong id="kal-form-titel">Kalender</strong>
+      <button type="submit" class="link fett">Fertig</button>
+    </div>
+    <div class="blatt-inhalt">
+      <div class="gruppe"><input name="name" placeholder="Name" required></div>
+      <div class="gruppe">
+        <label class="zeile">Nur für mich 🔒 <input type="checkbox" name="privat" class="schalter"></label>
+      </div>
+      <div class="gruppe farben" id="farb-auswahl"></div>
+      <div class="gruppe" id="kal-loeschen-gruppe" hidden>
+        <button type="button" class="loeschen" id="kal-loeschen">Kalender löschen</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Start: Anmeldung und gemeinsamer Kalender -->
+<div id="start" hidden>
+  <div class="start-box">
+    <div class="start-logo">📅</div>
+    <form id="start-login" autocomplete="on">
+      <h1>Willkommen</h1>
+      <p class="klein">Melde dich an, damit ihr beide dieselben Termine seht.</p>
+      <div class="gruppe">
+        <input id="login-mail" type="email" placeholder="E-Mail" autocomplete="username">
+        <input id="login-pw" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password">
+      </div>
+      <button type="submit" class="gross" id="anmelden">Anmelden</button>
+      <button type="button" class="link" id="registrieren">Neu hier? Konto erstellen</button>
+    </form>
+    <div id="start-haushalt" hidden>
+      <h1>Gemeinsamer Kalender</h1>
+      <div class="gruppe"><input id="haushalt-name" placeholder="Dein Vorname" autocomplete="given-name"></div>
+      <p class="klein">Bist du die erste Person? Dann starte einen neuen gemeinsamen Kalender. Du bekommst einen Code für deine Partnerin.</p>
+      <button type="button" class="gross" id="haushalt-neu">Neuen Kalender starten</button>
+      <p class="klein oder">– oder –</p>
+      <p class="klein">Hast du einen Code bekommen? Dann gib ihn hier ein:</p>
+      <div class="gruppe"><input id="haushalt-code" placeholder="Code, z. B. A1B2C3" autocapitalize="characters"></div>
+      <button type="button" class="gross" id="haushalt-beitreten">Beitreten</button>
+    </div>
+    <p id="start-fehler"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
