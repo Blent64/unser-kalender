@@ -3,6 +3,7 @@
 /* ================= Daten ================= */
 const SPEICHER = 'kalender.v1';
 const FARBEN = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#5856d6', '#af52de', '#ff2d55', '#a2845e'];
+const ROT = FARBEN[0]; // fest für private Kalender („Nur für mich“)
 
 function ladeDaten() {
   try {
@@ -13,7 +14,7 @@ function ladeDaten() {
     kalender: [
       { id: neueId(), name: 'Gemeinsam', farbe: '#007aff', privat: false, sichtbar: true },
       { id: neueId(), name: 'Ich', farbe: '#34c759', privat: false, sichtbar: true },
-      { id: neueId(), name: 'Privat', farbe: '#af52de', privat: true, sichtbar: true }
+      { id: neueId(), name: 'Privat', farbe: ROT, privat: true, sichtbar: true }
     ],
     termine: []
   };
@@ -589,19 +590,21 @@ function oeffneKalender(k) {
   kForm.privat.checked = k ? k.privat : false;
   // Den Kalender des Partners kann man nicht für sich privat machen
   kForm.privat.closest('.gruppe').hidden = !!(cloud && k && Cloud.nutzer && k.besitzer !== Cloud.nutzer.id);
-  kFarbe = k ? k.farbe : FARBEN.find(f => !daten.kalender.some(x => x.farbe === f)) || FARBEN[0];
+  kFarbe = k ? k.farbe : FARBEN.find(f => f !== ROT && !daten.kalender.some(x => x.farbe === f)) || FARBEN[1];
   $('kal-loeschen-gruppe').hidden = !k || daten.kalender.length < 2;
   renderFarben();
   $('blatt-kal-bearbeiten').hidden = false;
 }
 function renderFarben() {
+  $('farb-auswahl').hidden = kForm.privat.checked; // private Kalender sind immer rot
   $('farb-auswahl').innerHTML = FARBEN.map(f => `<button type="button" class="farbe ${f === kFarbe ? 'gewaehlt' : ''}" style="background:${f}" data-f="${f}"></button>`).join('');
   $('farb-auswahl').querySelectorAll('button').forEach(b => b.onclick = () => { kFarbe = b.dataset.f; renderFarben(); });
 }
+kForm.privat.addEventListener('change', renderFarben);
 $('kalender-neu').onclick = () => oeffneKalender(null);
 kForm.onsubmit = ev => {
   ev.preventDefault();
-  const werte = { name: kForm.name.value.trim(), privat: kForm.privat.checked, farbe: kFarbe };
+  const werte = { name: kForm.name.value.trim(), privat: kForm.privat.checked, farbe: kForm.privat.checked ? ROT : kFarbe };
   let k = kBearbeitet;
   if (k) Object.assign(k, werte);
   else daten.kalender.push(k = { id: neueId(), sichtbar: true, besitzer: cloud && Cloud.nutzer ? Cloud.nutzer.id : null, ...werte });

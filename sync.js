@@ -17,7 +17,7 @@ window.Cloud = (() => {
   const terminInDb = t => ({ id: t.id, kalender_id: t.kalender, titel: t.titel, ort: t.ort || '', ganztaegig: !!t.ganztaegig,
     start: t.start, ende: t.ende, wiederholung: t.wiederholung || 'keine', wdh_ende: t.wdhEnde || '', notiz: t.notiz || '',
     geaendert_am: new Date().toISOString(), geaendert_von: nutzer && nutzer.id });
-  const kalenderAusDb = r => ({ id: r.id, name: r.name, farbe: r.farbe, privat: r.privat, besitzer: r.besitzer });
+  const kalenderAusDb = r => ({ id: r.id, name: r.name, farbe: r.privat ? '#ff3b30' : r.farbe, privat: r.privat, besitzer: r.besitzer });
 
   function pruefe({ data, error }) {
     if (error) throw new Error(error.message);

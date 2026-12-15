@@ -63,7 +63,7 @@ begin
   insert into mitglieder (haushalt_id, user_id, name) values (h, auth.uid(), coalesce(p_name, ''));
   insert into kalender (haushalt_id, besitzer, name, farbe, privat) values
     (h, auth.uid(), 'Gemeinsam', '#007aff', false),
-    (h, auth.uid(), 'Privat', '#af52de', true);
+    (h, auth.uid(), 'Privat', '#ff3b30', true);
   return h;
 end $$;
 
@@ -82,7 +82,7 @@ begin
   end if;
   insert into mitglieder (haushalt_id, user_id, name) values (h, auth.uid(), coalesce(p_name, ''));
   insert into kalender (haushalt_id, besitzer, name, farbe, privat) values
-    (h, auth.uid(), 'Privat', '#ff9500', true);
+    (h, auth.uid(), 'Privat', '#ff3b30', true);
   return h;
 end $$;
 
