@@ -51,15 +51,28 @@ const kal = id => daten.kalender.find(k => k.id === id) || daten.kalender[0];
 // Änderung an den Server schicken; bei Fehler Hinweis und Stand vom Server neu laden
 async function anServer(fn) {
   if (!cloud) return;
+  offeneSpeicherungen++; aenderungsZaehler++;
   try { await fn(); }
-  catch (e) {
-    alert('Konnte nicht gespeichert werden (keine Verbindung?).\n' + e.message);
-    await neuLadenVomServer();
-  }
+  catch (e) { alert('Konnte nicht gespeichert werden (keine Verbindung?).\n' + e.message); }
+  finally { offeneSpeicherungen--; }
+  await neuLadenVomServer();
 }
+let offeneSpeicherungen = 0, aenderungsZaehler = 0;
+const blattOffen = () => !!document.querySelector('.blatt-huelle:not([hidden])');
+
+// Liefert false, wenn der Server nicht erreichbar war
 async function neuLadenVomServer() {
-  if (!cloud || !Cloud.haushalt) return;
-  try { uebernehme(await Cloud.ladeAlles()); allesNeu(); } catch (e) { /* offline: Cache bleibt */ }
+  // Nicht mitten im Bearbeiten oder Speichern austauschen - die Minutenprüfung holt es nach
+  if (!cloud || !Cloud.haushalt || offeneSpeicherungen || blattOffen()) return true;
+  const zaehler = aenderungsZaehler;
+  try {
+    const neu = await Cloud.ladeAlles();
+    if (zaehler !== aenderungsZaehler || blattOffen() || !Cloud.haushalt) return true;
+    const vorher = JSON.stringify(daten);
+    uebernehme(neu);
+    if (JSON.stringify(daten) !== vorher) allesNeu();
+    return true;
+  } catch (e) { return false; } // offline: Cache bleibt
 }
 
 /* ================= Datums-Helfer ================= */
@@ -168,11 +181,12 @@ $('heute').onclick = () => {
 };
 
 /* ================= Jahresansicht ================= */
-function renderJahr(jahr = zustand.tag.getFullYear(), sanft = false) {
-  const box = $('ansicht-jahr');
+let jahresBereich = null; // { von, bis } - wächst beim Scrollen in beide Richtungen
+
+function jahreHtml(von, bis) {
   const heute = new Date();
   let html = '';
-  for (let j = jahr - 3; j <= jahr + 3; j++) {
+  for (let j = von; j <= bis; j++) {
     html += `<div class="jahr" data-jahr="${j}"><h1 class="${j === heute.getFullYear() ? 'aktuell' : ''}">${j}</h1><div class="jahr-raster">`;
     for (let m = 0; m < 12; m++) {
       html += `<div class="mini" data-j="${j}" data-m="${m}"><h3>${MONATE[m].slice(0, 3)}</h3><div class="mini-raster">`;
@@ -187,11 +201,34 @@ function renderJahr(jahr = zustand.tag.getFullYear(), sanft = false) {
     }
     html += '</div></div>';
   }
-  box.innerHTML = html;
-  box.querySelectorAll('.mini').forEach(el => el.onclick = () => zeige('monat', { monat: new Date(+el.dataset.j, +el.dataset.m, 1) }));
-  const ziel = box.querySelector(`[data-jahr="${jahr}"]`);
-  box.scrollTo({ top: ziel.offsetTop, behavior: sanft ? 'smooth' : 'auto' });
+  return html;
 }
+
+function renderJahr(jahr = zustand.tag.getFullYear(), sanft = false) {
+  const box = $('ansicht-jahr');
+  jahresBereich = { von: jahr - 3, bis: jahr + 3 };
+  box.innerHTML = jahreHtml(jahresBereich.von, jahresBereich.bis);
+  box.scrollTo({ top: box.querySelector(`[data-jahr="${jahr}"]`).offsetTop, behavior: sanft ? 'smooth' : 'auto' });
+}
+
+$('ansicht-jahr').addEventListener('scroll', () => {
+  const box = $('ansicht-jahr');
+  if (zustand.ansicht !== 'jahr' || !jahresBereich) return;
+  if (box.scrollTop < 800) {
+    const vorher = box.scrollHeight;
+    box.insertAdjacentHTML('afterbegin', jahreHtml(jahresBereich.von - 5, jahresBereich.von - 1));
+    box.scrollTop += box.scrollHeight - vorher;
+    jahresBereich.von -= 5;
+  } else if (box.scrollTop + box.clientHeight > box.scrollHeight - 800) {
+    box.insertAdjacentHTML('beforeend', jahreHtml(jahresBereich.bis + 1, jahresBereich.bis + 5));
+    jahresBereich.bis += 5;
+  }
+});
+
+$('ansicht-jahr').addEventListener('click', e => {
+  const el = e.target.closest('.mini');
+  if (el) zeige('monat', { monat: new Date(+el.dataset.j, +el.dataset.m, 1) });
+});
 
 /* ================= Monatsansicht (endlos scrollend) ================= */
 let monatsBereich = null; // { von: Date (1. des ersten Monats), anzahl }
@@ -523,7 +560,12 @@ function renderKalenderListe() {
   $('konto-code').textContent = andere.length ? `Einladungs-Code: ${Cloud.haushalt.code}` : '';
   $('konto-mail').textContent = 'Angemeldet als ' + (Cloud.nutzer.email || '');
 }
-$('kalender-knopf').onclick = () => { renderKalenderListe(); $('blatt-kalender').hidden = false; };
+$('kalender-knopf').onclick = () => {
+  renderKalenderListe();
+  $('blatt-kalender').hidden = false;
+  // Nachsehen, ob inzwischen jemand beigetreten ist
+  if (cloud && Cloud.haushalt) Cloud.ladeHaushalt().then(renderKalenderListe).catch(() => { /* offline */ });
+};
 $('kalender-liste').addEventListener('click', e => {
   const zeile = e.target.closest('.kal-zeile');
   if (!zeile) return;
@@ -654,18 +696,63 @@ $('abmelden').onclick = async () => {
   zeigeStart('login');
 };
 
-/* ================= Neue Version automatisch laden ================= */
+/* ================= Immer aktuell bleiben (Termine, Datum, App-Version) ================= */
 async function pruefeUpdate() {
   const meta = document.querySelector('meta[name="app-version"]');
   if (!meta || meta.content === 'dev') return;
-  if (document.querySelector('.blatt-huelle:not([hidden])')) return; // nicht mitten im Eintragen
   try {
     const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
     const m = (await r.text()).match(/name="app-version" content="([^"]+)"/);
-    if (m && m[1] !== meta.content) location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+    if (!m || m[1] === meta.content) return;
+    // Nicht mitten im Eintragen, Speichern oder Anmelden neu laden
+    if (blattOffen() || offeneSpeicherungen || $('login-pw').value || $('haushalt-name').value) return;
+    // Schutz vor Endlosschleife, falls noch die alte Seite ausgeliefert wird
+    const [version, zeit] = (sessionStorage.getItem('update') || '').split('|');
+    if (version === m[1] && Date.now() - zeit < 120000) return;
+    sessionStorage.setItem('update', m[1] + '|' + Date.now());
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
   } catch (e) { /* offline */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefeUpdate(); });
+
+let angezeigterTag = ymd(new Date());
+function pruefeTageswechsel() {
+  const heute = ymd(new Date());
+  if (heute === angezeigterTag || blattOffen()) return;
+  if (ymd(zustand.tag) === angezeigterTag) zustand.tag = tagesBeginn(new Date());
+  angezeigterTag = heute;
+  if (zustand.ansicht === 'jahr') renderJahr();
+  else { allesNeu(); aktualisiereKopf(); }
+}
+
+// Holt die Termine neu; false = keine Verbindung
+async function aktualisiereDaten() {
+  pruefeTageswechsel();
+  if (!cloud || !Cloud.nutzer || !$('start').hidden) return true;
+  if (Cloud.haushalt) return neuLadenVomServer();
+  // App wurde ohne Netz gestartet: Verbindung jetzt nachholen
+  try { await nachAnmeldung(); return true; } catch (e) { return false; }
+}
+
+function meldung(text) {
+  const m = $('meldung');
+  m.textContent = text; m.classList.add('da');
+  clearTimeout(meldung.timer);
+  meldung.timer = setTimeout(() => m.classList.remove('da'), 1800);
+}
+$('aktualisieren').onclick = async () => {
+  const knopf = $('aktualisieren');
+  knopf.disabled = true; knopf.classList.add('dreht');
+  const ok = await aktualisiereDaten();
+  if (ok) await pruefeUpdate();
+  knopf.disabled = false; knopf.classList.remove('dreht');
+  meldung(ok ? '✓ Alles aktuell' : 'Keine Verbindung');
+};
+
+const zurueckInApp = () => { if (!document.hidden) { aktualisiereDaten(); pruefeUpdate(); } };
+document.addEventListener('visibilitychange', zurueckInApp);
+window.addEventListener('online', zurueckInApp);
+setInterval(() => { if (!document.hidden) aktualisiereDaten(); }, 60000);
+setInterval(() => { if (!document.hidden) pruefeUpdate(); }, 300000);
 pruefeUpdate();
 
 zeige('monat', { monat: zustand.tag });

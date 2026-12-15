@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Unser Kalender">
 <meta name="theme-color" content="#ffffff">
-<meta name="app-version" content="20261215-142559">
+<meta name="app-version" content="20261215-143138">
 <link rel="apple-touch-icon" href="symbol-180.png">
 <link rel="icon" href="symbol-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Unser Kalender</title>
-<link rel="stylesheet" href="style.css?v=20261215-142559">
+<link rel="stylesheet" href="style.css?v=20261215-143138">
 </head>
 <body>
 
@@ -22,11 +22,14 @@
   <div class="kopf-zeile">
     <button id="zurueck" class="link"><span class="chevron">‹</span><span id="zurueck-text"></span></button>
     <div class="kopf-rechts">
+      <button id="aktualisieren" class="icon" aria-label="Aktualisieren"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3.6v5h-5"/></svg></button>
       <button id="neu" class="icon" aria-label="Neues Ereignis">+</button>
     </div>
   </div>
   <div id="kopf-extra"></div>
 </header>
+
+<div id="meldung" role="status"></div>
 
 <!-- Ansichten -->
 <main id="inhalt">
@@ -161,8 +164,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261215-142559"></script>
-<script src="sync.js?v=20261215-142559"></script>
-<script src="app.js?v=20261215-142559"></script>
+<script src="config.js?v=20261215-143138"></script>
+<script src="sync.js?v=20261215-143138"></script>
+<script src="app.js?v=20261215-143138"></script>
 </body>
 </html>
