@@ -56,14 +56,18 @@ main { flex: 1; position: relative; overflow: hidden; }
 .monat { padding-bottom: 8px; }
 .monat h2 { font-size: 20px; margin: 14px 0 4px; font-weight: 600; }
 .monat h2.aktuell { color: var(--akzent); }
-.monat-raster { display: grid; grid-template-columns: repeat(7, 1fr); }
-.tag-zelle { height: 64px; border-top: 0.5px solid var(--linie); display: flex; flex-direction: column; align-items: center; padding-top: 6px; cursor: pointer; }
+.monat-raster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.tag-zelle { height: 102px; overflow: hidden; border-top: 0.5px solid var(--linie); display: flex; flex-direction: column; align-items: center; padding-top: 6px; cursor: pointer; }
 .tag-zelle.leer { border-top-color: transparent; cursor: default; }
 .tag-zelle .nr { font-size: 18px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; }
 .tag-zelle.we .nr { color: var(--text2); }
 .tag-zelle.heute .nr { background: var(--akzent); color: #fff; font-weight: 600; }
-.punkte { display: flex; gap: 3px; margin-top: 4px; height: 6px; }
-.punkte i { width: 6px; height: 6px; border-radius: 50%; }
+.eintraege { width: 100%; padding: 0 1px; margin-top: 3px; display: flex; flex-direction: column; gap: 1px; }
+.eintraege span { font-size: 10px; line-height: 12px; padding: 1px 2px; border-left: 2px solid; border-radius: 3px; color: var(--text); overflow: hidden; flex: none; }
+.eintraege.z1 span { white-space: nowrap; }
+.eintraege.z2 span, .eintraege.z4 span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.eintraege.z4 span { -webkit-line-clamp: 4; }
+.eintraege em { font-size: 10px; line-height: 12px; font-style: normal; color: var(--text2); padding-left: 4px; }
 
 /* Tag */
 .wochen-streifen { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; padding: 0 6px; touch-action: pan-y; }

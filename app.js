@@ -196,29 +196,39 @@ function renderJahr(jahr = zustand.tag.getFullYear(), sanft = false) {
 /* ================= Monatsansicht (endlos scrollend) ================= */
 let monatsBereich = null; // { von: Date (1. des ersten Monats), anzahl }
 
-function monatHtml(j, m, punkteJeTag) {
+function monatHtml(j, m, termineJeTag) {
   const heute = new Date();
   const aktuell = j === heute.getFullYear() && m === heute.getMonth();
   let html = `<div class="monat" data-j="${j}" data-m="${m}"><div class="monat-raster">`;
   const erster = new Date(j, m, 1);
   const leer = wochentagMo(erster);
   // Monatsname steht über der Spalte des 1. Tages (wie beim iPhone)
-  html += `<h2 class="${aktuell ? 'aktuell' : ''}" style="grid-column:${leer + 1}/span ${7 - leer}">${MONATE[m]}</h2>`;
+  html += `<h2 class="${aktuell ? 'aktuell' : ''}" style="grid-column:${Math.min(leer, 4) + 1}/-1">${MONATE[m]}</h2>`;
   for (let i = 0; i < leer; i++) html += '<div class="tag-zelle leer"></div>';
   const tage = new Date(j, m + 1, 0).getDate();
   for (let t = 1; t <= tage; t++) {
     const d = new Date(j, m, t);
     const key = ymd(d);
-    const farben = punkteJeTag[key] || [];
+    const eintraege = termineJeTag[key] || [];
     const kl = ['tag-zelle'];
     if (gleicherTag(d, heute)) kl.push('heute');
     if (wochentagMo(d) > 4) kl.push('we');
-    html += `<div class="${kl.join(' ')}" data-tag="${key}"><span class="nr">${t}</span><div class="punkte">${farben.slice(0, 3).map(f => `<i style="background:${f}"></i>`).join('')}</div></div>`;
+    html += `<div class="${kl.join(' ')}" data-tag="${key}"><span class="nr">${t}</span>${eintraegeHtml(eintraege)}</div>`;
   }
   return html + '</div></div>';
 }
 
-function punkteFuer(von, bis) {
+// Titel direkt in der Tageszelle: wenige Termine duerfen mehrere Zeilen nutzen, ab 5 steht unten "+N"
+function eintraegeHtml(liste) {
+  if (!liste.length) return '';
+  const zeigen = liste.length > 4 ? 3 : liste.length;
+  const zeilen = liste.length === 1 ? 4 : liste.length === 2 ? 2 : 1;
+  return `<div class="eintraege z${zeilen}">` + liste.slice(0, zeigen).map(v =>
+    `<span style="background:${hexRgba(v.k.farbe, .28)};border-color:${v.k.farbe}">${esc(v.e.titel)}</span>`).join('') +
+    (liste.length > zeigen ? `<em>+${liste.length - zeigen}</em>` : '') + '</div>';
+}
+
+function termineFuer(von, bis) {
   const p = {};
   for (const v of vorkommen(von, bis)) {
     let d = tagesBeginn(v.start);
@@ -226,7 +236,7 @@ function punkteFuer(von, bis) {
     for (let n = 0; d <= letzter && n < 400; n++, d = plusTage(d, 1)) {
       const key = ymd(d);
       (p[key] = p[key] || []);
-      if (!p[key].includes(v.k.farbe)) p[key].push(v.k.farbe);
+      p[key].push(v);
     }
   }
   return p;
@@ -234,11 +244,11 @@ function punkteFuer(von, bis) {
 
 function monateHtml(von, anzahl) {
   const bis = new Date(von.getFullYear(), von.getMonth() + anzahl, 1);
-  const punkte = punkteFuer(von, bis);
+  const termine = termineFuer(von, bis);
   let html = '';
   for (let i = 0; i < anzahl; i++) {
     const d = new Date(von.getFullYear(), von.getMonth() + i, 1);
-    html += monatHtml(d.getFullYear(), d.getMonth(), punkte);
+    html += monatHtml(d.getFullYear(), d.getMonth(), termine);
   }
   return html;
 }
