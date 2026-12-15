@@ -143,6 +143,10 @@ function vorkommen(von, bis) {
 const zustand = { ansicht: 'monat', tag: tagesBeginn(new Date()), monat: null };
 const $ = id => document.getElementById(id);
 
+// Die Kopfleiste ist fest verankert; ihre Höhe hängt von der Ansicht ab
+const messeKopf = () => document.documentElement.style.setProperty('--kopf', $('kopf').offsetHeight + 'px');
+new ResizeObserver(messeKopf).observe($('kopf'));
+
 function zeige(ansicht, opt = {}) {
   zustand.ansicht = ansicht;
   for (const a of ['jahr', 'monat', 'tag']) $('ansicht-' + a).classList.toggle('aktiv', a === ansicht);
@@ -166,6 +170,7 @@ function aktualisiereKopf() {
     $('zurueck-text').textContent = MONATE[zustand.tag.getMonth()];
     renderWochenStreifen();
   }
+  messeKopf();
 }
 
 $('zurueck').onclick = () => {

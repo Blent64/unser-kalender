@@ -15,14 +15,17 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--hg); color: var(--text); overflow: hidden; }
-body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+body { padding-top: var(--kopf, 70px); display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
 button { font: inherit; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; }
 .link { color: var(--akzent); font-size: 17px; }
 .fett { font-weight: 600; }
 [hidden] { display: none !important; }
 
 /* Kopf */
-#kopf { padding-top: env(safe-area-inset-top); background: var(--hg); z-index: 5; }
+/* Muss position:fixed, volle Breite und deckend sein (kein backdrop-filter, keine Transparenz):
+   Nur dann laesst iOS ab Version 26 die Unschaerfe am oberen Rand von Home-Bildschirm-Apps weg.
+   Den Platz darunter haelt body frei (--kopf, wird in app.js gemessen). */
+#kopf { position: fixed; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top); background-color: var(--hg); z-index: 5; }
 .kopf-zeile { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 12px; }
 #zurueck { display: flex; align-items: center; gap: 2px; visibility: hidden; }
 #zurueck.sichtbar { visibility: visible; }
